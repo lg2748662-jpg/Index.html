@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>FoodFlow App</title>
+<link rel="manifest" href='data:application/manifest+json,{"name":"FoodFlow","short_name":"FoodFlow","start_url":".","display":"standalone","background_color":"#0a0a0a","theme_color":"#ff4d4d","orientation":"portrait","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/1046/1046784.png","sizes":"512x512","type":"image/png"}]}'>
+
+<style>
+    /* CORE CSS */
+    :root { --primary: #ff4d4d; --secondary: #f9cb28; --bg-dark: #0a0a0a; }
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+    body { background-color: var(--bg-dark); color: #fff; font-family: sans-serif; overflow: hidden; height: 100vh; }
+    .bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; background: linear-gradient(135deg, #1a0a0a 0%, #251616 50%, #1a0a0a 100%); }
+    
+    /* LOGO ANIMADO */
+    .custom-logo { width: 140px; height: 140px; margin-bottom: 30px; filter: drop-shadow(0 0 25px rgba(255, 77, 77, 0.4)); pointer-events: none; }
+    .splash-anim #fork-part { transform-origin: 70% 60%; animation: forkHit 1.5s forwards 0.5s; }
+    .splash-anim #glass-part { transform-origin: center center; animation: glassHit 1.5s forwards 0.5s; }
+    .doing-cheers #fork-part { transform-origin: 70% 60%; animation: forkHit 0.4s ease-out; }
+    .doing-cheers #glass-part { transform-origin: center center; animation: glassHit 0.4s ease-out; }
+    @keyframes forkHit { 0% { transform: rotate(20deg) translateX(10px); } 50% { transform: rotate(-8deg) translateX(-6px); } 100% { transform: rotate(0deg); } }
+    @keyframes glassHit { 0% { transform: scale(1) rotate(0deg); } 50% { transform: scale(1.15) rotate(-5deg); filter: brightness(1.8); } 100% { transform: scale(1) rotate(0deg); } }
+
+    /* BOTÃO LIKE & SVG */
+    .like-btn-svg { width: 45px; height: 45px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; transition: 0.3s; }
+    .is-liked .like-btn-svg { stroke: url(#foodGradSmall); filter: drop-shadow(0 0 8px rgba(255, 77, 77, 0.9)); fill: rgba(255, 77, 77, 0.15); }
+
+    /* TELAS GERAIS */
+    #screen-welcome { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 100; background: rgba(10,10,10,0.98); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+    .btn-container { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 15px; position: relative; z-index: 9999; }
+    .split-btn { width: 100%; max-width: 350px; padding: 22px; border-radius: 16px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; pointer-events: auto; user-select: none; }
+    .split-btn:active { transform: scale(0.95); opacity: 0.8; }
+    .btn-cli { background: #fff; color: #000; }
+    .btn-rest { background: rgba(249, 203, 40, 0.1); color: var(--secondary); border: 2px solid var(--secondary); }
+    
+    .form-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 10000; background: #0a0a0a; display: none; flex-direction: column; padding: 30px; overflow-y: auto; }
+    .input-box { width: 100%; padding: 15px; margin-bottom: 15px; background: #1a1a1a; border: 1px solid #333; color: #fff; border-radius: 10px; font-size: 1rem; }
+    .action-btn { width: 100%; padding: 16px; background: linear-gradient(90deg, var(--primary), var(--secondary)); color: #fff; border: none; border-radius: 10px; font-weight: bold; font-size: 1.1rem; margin-top: 20px; margin-bottom: 50px; }
+    .back-btn { background: none; border: none; color: #666; font-size: 2rem; align-self: flex-start; margin-bottom: 10px; }
+    
+    /* APP PRINCIPAL */
+    #screen-app { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 50; display: none; }
+    .top-bar { position: fixed; top: 0; left: 0; width: 100%; height: 60px; display: flex; justify-content: space-between; align-items: center; padding: 0 20px; z-index: 500; background: linear-gradient(to bottom, rgba(0,0,0,0.9), transparent); pointer-events: none; }
+    .user-pill { background: rgba(0,0,0,0.6); padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; border: 1px solid #333; pointer-events: auto; }
+    .logout-btn { pointer-events: auto; background: rgba(255, 77, 77, 0.2); color: var(--primary); border: 1px solid var(--primary); padding: 5px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: bold; }
+    
+    /* FEED DE VÍDEO */
+    #feed-container { height: 100%; overflow-y: scroll; scroll-snap-type: y mandatory; background: #000; }
+    .video-item { position: relative; height: 100vh; width: 100%; scroll-snap-align: start; display: flex; justify-content: center; align-items: center; background: #111; overflow: hidden; }
+    video { width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+    .overlay { position: absolute; bottom: 0; left: 0; width: 100%; padding: 20px 20px 80px 20px; background: linear-gradient(to top, rgba(0,0,0,0.9), transparent); pointer-events: none; z-index: 10; }
+    .info-box { pointer-events: auto; margin-bottom: 15px; }
+    .rest-name { font-size: 1.4rem; font-weight: 800; color: var(--primary); margin-bottom: 5px; text-shadow: 0 2px 4px rgba(0,0,0,0.8); }
+    .btn-pedir { width: 100%; padding: 14px; background: linear-gradient(90deg, var(--primary), var(--secondary)); color: #fff; border:none; border-radius: 30px; font-weight: bold; pointer-events: auto; box-shadow: 0 5px 15px rgba(255, 77, 77, 0.3); font-size: 1rem; }
+    
+    /* BOTÃO MUTE */
+    .mute-btn { position: absolute; top: 80px; right: 20px; z-index: 20; background: rgba(0,0,0,0.5); border: 1px solid #fff; color: #fff; border-radius: 50%; width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1.2rem; }
+
+    /* OUTRAS TELAS */
+    #view-saved, #view-painel { display: none; height: 100%; padding: 80px 20px; background: #111; overflow-y: auto; }
+    .card { background: #1a1a1a; padding: 20px; border-radius: 15px; margin-bottom: 10px; border: 1px solid #333; }
+    
+    /* NAVBAR */
+    .nav-bar { position: fixed; bottom: 0; width: 100%; height: 60px; background: #111; border-top: 1px solid #333; display: flex; justify-content: space-around; align-items: center; z-index: 600; }
+    .nav-btn { background: none; border: none; padding: 10px; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; }
+    .nav-icon { width: 26px; height: 26px; fill: none; stroke: #666; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: 0.3s; }
+    .nav-btn.active .nav-icon { stroke: var(--primary); fill: rgba(255, 77, 77, 0.15); transform: scale(1.1); }
+    
+    /* MODAL */
+    #modal { position: fixed; bottom: 0; width: 100%; background: #1a1a1a; border-radius: 20px 20px 0 0; padding: 25px; transform: translateY(100%); transition: 0.3s; z-index: 20000; border-top: 1px solid #333; }
+    #modal.open { transform: translateY(0); }
+    .modal-opt { background: #2a2a2a; padding: 15px; margin-bottom: 10px; border-radius: 12px; display: flex; align-items: center; gap: 15px; cursor: pointer; border: 1px solid #333; }
+    
+    /* LOADING E SIDEBAR */
+    #loading { position: fixed; top: 0; left:0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 30000; display: none; align-items: center; justify-content: center; flex-direction: column; }
+    .spinner { width: 40px; height: 40px; border: 4px solid #333; border-top: 4px solid var(--primary); border-radius: 50%; animation: spin 1s infinite; margin-bottom: 15px; }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+    .sidebar { position: absolute; right: 10px; bottom: 160px; z-index: 20; display: flex; flex-direction: column; gap: 20px; align-items: center; pointer-events: auto; }
+    .sidebar-btn { display: flex; flex-direction: column; align-items: center; color: #fff; font-size: 0.75rem; font-weight: 600; text-shadow: 0 2px 4px rgba(0,0,0,0.8); cursor: pointer; }
+    .sidebar-label { margin-top: 5px; }
+</style>
+</head>
+<body>
+
+<div class="bg"></div>
+<div id="loading"><div class="spinner"></div><div style="color:#aaa">A carregar...</div></div>
+
+<div id="screen-welcome">
+    <div style="pointer-events:none; margin-bottom:40px; text-align:center;">
+        <svg class="custom-logo splash-anim" viewBox="0 0 100 100" fill="none">
+            <defs><linearGradient id="fg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#ff4d4d;stop-opacity:1" /><stop offset="100%" style="stop-color:#f9cb28;stop-opacity:1" /></linearGradient></defs>
+            <g id="glass-part"><path d="M30 30 Q 30 60 50 60 Q 70 60 70 30" stroke="url(#fg)" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M50 60 V 85 M35 85 H 65" stroke="url(#fg)" stroke-width="4" stroke-linecap="round"/><path d="M35 45 Q 50 55 65 45" stroke="url(#fg)" stroke-width="3" stroke-linecap="round" opacity="0.6"/></g>
+            <g id="fork-part"><path d="M75 25 V 50 M82 25 V 50 M89 25 V 50" stroke="url(#fg)" stroke-width="3" stroke-linecap="round"/><path d="M75 50 C 75 60 89 60 89 50 M82 58 V 85" stroke-width="4" stroke-linecap="round"/></g>
+        </svg>
+        <h1 style="font-size: 2.5rem; margin-bottom: 5px; background: linear-gradient(to right, #ff4d4d, #f9cb28); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">FoodFlow</h1>
+        <p style="color:#888;">Um brinde ao sabor.</p>
+    </div>
+    <div class="btn-container">
+        <button class="split-btn btn-cli" onclick="window.navTo('consumidor')">🍔 Quero Comer</button>
+        <button class="split-btn btn-rest" onclick="window.navTo('vendedor')">🏪 Quero Vender</button>
+    </div>
+</div>
+
+<div id="form-consumidor" class="form-screen"><button class="back-btn" onclick="window.navBack()">←</button><h2>Cliente</h2><br><label style="color:#888; font-size:0.8rem">Seu Nome</label><input type="text" id="c-nome" class="input-box" placeholder="Ex: João"><button class="action-btn" onclick="window.saveUser('consumidor')">Entrar</button></div>
+<div id="form-vendedor" class="form-screen"><button class="back-btn" onclick="window.navBack()">←</button><h2>Negócio</h2><br><label style="color:#888; font-size:0.8rem">Nome</label><input type="text" id="r-nome" class="input-box"><label style="color:#888; font-size:0.8rem">WhatsApp</label><input type="tel" id="r-zap" class="input-box"><p style="color:#666; margin:15px 0 5px 0; font-size:0.8rem">Links (Opcional)</p><input type="text" id="r-ifood" class="input-box" placeholder="iFood"><input type="text" id="r-uber" class="input-box" placeholder="Uber Eats"><input type="text" id="r-rappi" class="input-box" placeholder="Rappi"><input type="text" id="r-99" class="input-box" placeholder="99Food"><button class="action-btn" onclick="window.saveUser('vendedor')">Abrir Loja</button></div>
+Com certeza! Aqui está o código do "Arquivo Único" (aquele que já tem o instalador embutido e não precisa de ZIP), dividido em duas partes para não cortar nada.
+Este é o código que você deve colocar no index.html para subir no GitHub ou Tiiny.
+🟢 PARTE 1: Cabeçalho, Estilos e Telas de Entrada
+Copie e cole isto no seu editor (apague tudo antes):
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>FoodFlow App</title>
+<link rel="manifest" href='data:application/manifest+json,{"name":"FoodFlow","short_name":"FoodFlow","start_url":".","display":"standalone","background_color":"#0a0a0a","theme_color":"#ff4d4d","orientation":"portrait","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/1046/1046784.png","sizes":"512x512","type":"image/png"}]}'>
+
+<style>
+    /* CORE CSS */
+    :root { --primary: #ff4d4d; --secondary: #f9cb28; --bg-dark: #0a0a0a; }
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+    body { background-color: var(--bg-dark); color: #fff; font-family: sans-serif; overflow: hidden; height: 100vh; }
+    .bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; background: linear-gradient(135deg, #1a0a0a 0%, #251616 50%, #1a0a0a 100%); }
+    
+    /* LOGO ANIMADO */
+    .custom-logo { width: 140px; height: 140px; margin-bottom: 30px; filter: drop-shadow(0 0 25px rgba(255, 77, 77, 0.4)); pointer-events: none; }
+    .splash-anim #fork-part { transform-origin: 70% 60%; animation: forkHit 1.5s forwards 0.5s; }
+    .splash-anim #glass-part { transform-origin: center center; animation: glassHit 1.5s forwards 0.5s; }
+    .doing-cheers #fork-part { transform-origin: 70% 60%; animation: forkHit 0.4s ease-out; }
+    .doing-cheers #glass-part { transform-origin: center center; animation: glassHit 0.4s ease-out; }
+    @keyframes forkHit { 0% { transform: rotate(20deg) translateX(10px); } 50% { transform: rotate(-8deg) translateX(-6px); } 100% { transform: rotate(0deg); } }
+    @keyframes glassHit { 0% { transform: scale(1) rotate(0deg); } 50% { transform: scale(1.15) rotate(-5deg); filter: brightness(1.8); } 100% { transform: scale(1) rotate(0deg); } }
+
+    /* BOTÃO LIKE & SVG */
+    .like-btn-svg { width: 45px; height: 45px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; transition: 0.3s; }
+    .is-liked .like-btn-svg { stroke: url(#foodGradSmall); filter: drop-shadow(0 0 8px rgba(255, 77, 77, 0.9)); fill: rgba(255, 77, 77, 0.15); }
+
+    /* TELAS GERAIS */
+    #screen-welcome { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 100; background: rgba(10,10,10,0.98); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+    .btn-container { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 15px; position: relative; z-index: 9999; }
+    .split-btn { width: 100%; max-width: 350px; padding: 22px; border-radius: 16px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; pointer-events: auto; user-select: none; }
+    .split-btn:active { transform: scale(0.95); opacity: 0.8; }
+    .btn-cli { background: #fff; color: #000; }
+    .btn-rest { background: rgba(249, 203, 40, 0.1); color: var(--secondary); border: 2px solid var(--secondary); }
+    
+    .form-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 10000; background: #0a0a0a; display: none; flex-direction: column; padding: 30px; overflow-y: auto; }
+    .input-box { width: 100%; padding: 15px; margin-bottom: 15px; background: #1a1a1a; border: 1px solid #333; color: #fff; border-radius: 10px; font-size: 1rem; }
+    .action-btn { width: 100%; padding: 16px; background: linear-gradient(90deg, var(--primary), var(--secondary)); color: #fff; border: none; border-radius: 10px; font-weight: bold; font-size: 1.1rem; margin-top: 20px; margin-bottom: 50px; }
+    .back-btn { background: none; border: none; color: #666; font-size: 2rem; align-self: flex-start; margin-bottom: 10px; }
+    
+    /* APP PRINCIPAL */
+    #screen-app { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 50; display: none; }
+    .top-bar { position: fixed; top: 0; left: 0; width: 100%; height: 60px; display: flex; justify-content: space-between; align-items: center; padding: 0 20px; z-index: 500; background: linear-gradient(to bottom, rgba(0,0,0,0.9), transparent); pointer-events: none; }
+    .user-pill { background: rgba(0,0,0,0.6); padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; border: 1px solid #333; pointer-events: auto; }
+    .logout-btn { pointer-events: auto; background: rgba(255, 77, 77, 0.2); color: var(--primary); border: 1px solid var(--primary); padding: 5px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: bold; }
+    
+    /* FEED DE VÍDEO */
+    #feed-container { height: 100%; overflow-y: scroll; scroll-snap-type: y mandatory; background: #000; }
+    .video-item { position: relative; height: 100vh; width: 100%; scroll-snap-align: start; display: flex; justify-content: center; align-items: center; background: #111; overflow: hidden; }
+    video { width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+    .overlay { position: absolute; bottom: 0; left: 0; width: 100%; padding: 20px 20px 80px 20px; background: linear-gradient(to top, rgba(0,0,0,0.9), transparent); pointer-events: none; z-index: 10; }
+    .info-box { pointer-events: auto; margin-bottom: 15px; }
+    .rest-name { font-size: 1.4rem; font-weight: 800; color: var(--primary); margin-bottom: 5px; text-shadow: 0 2px 4px rgba(0,0,0,0.8); }
+    .btn-pedir { width: 100%; padding: 14px; background: linear-gradient(90deg, var(--primary), var(--secondary)); color: #fff; border:none; border-radius: 30px; font-weight: bold; pointer-events: auto; box-shadow: 0 5px 15px rgba(255, 77, 77, 0.3); font-size: 1rem; }
+    
+    /* BOTÃO MUTE */
+    .mute-btn { position: absolute; top: 80px; right: 20px; z-index: 20; background: rgba(0,0,0,0.5); border: 1px solid #fff; color: #fff; border-radius: 50%; width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1.2rem; }
+
+    /* OUTRAS TELAS */
+    #view-saved, #view-painel { display: none; height: 100%; padding: 80px 20px; background: #111; overflow-y: auto; }
+    .card { background: #1a1a1a; padding: 20px; border-radius: 15px; margin-bottom: 10px; border: 1px solid #333; }
+    
+    /* NAVBAR */
+    .nav-bar { position: fixed; bottom: 0; width: 100%; height: 60px; background: #111; border-top: 1px solid #333; display: flex; justify-content: space-around; align-items: center; z-index: 600; }
+    .nav-btn { background: none; border: none; padding: 10px; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; }
+    .nav-icon { width: 26px; height: 26px; fill: none; stroke: #666; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: 0.3s; }
+    .nav-btn.active .nav-icon { stroke: var(--primary); fill: rgba(255, 77, 77, 0.15); transform: scale(1.1); }
+    
+    /* MODAL */
+    #modal { position: fixed; bottom: 0; width: 100%; background: #1a1a1a; border-radius: 20px 20px 0 0; padding: 25px; transform: translateY(100%); transition: 0.3s; z-index: 20000; border-top: 1px solid #333; }
+    #modal.open { transform: translateY(0); }
+    .modal-opt { background: #2a2a2a; padding: 15px; margin-bottom: 10px; border-radius: 12px; display: flex; align-items: center; gap: 15px; cursor: pointer; border: 1px solid #333; }
+    
+    /* LOADING E SIDEBAR */
+    #loading { position: fixed; top: 0; left:0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 30000; display: none; align-items: center; justify-content: center; flex-direction: column; }
+    .spinner { width: 40px; height: 40px; border: 4px solid #333; border-top: 4px solid var(--primary); border-radius: 50%; animation: spin 1s infinite; margin-bottom: 15px; }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+    .sidebar { position: absolute; right: 10px; bottom: 160px; z-index: 20; display: flex; flex-direction: column; gap: 20px; align-items: center; pointer-events: auto; }
+    .sidebar-btn { display: flex; flex-direction: column; align-items: center; color: #fff; font-size: 0.75rem; font-weight: 600; text-shadow: 0 2px 4px rgba(0,0,0,0.8); cursor: pointer; }
+    .sidebar-label { margin-top: 5px; }
+</style>
+</head>
+<body>
+
+<div class="bg"></div>
+<div id="loading"><div class="spinner"></div><div style="color:#aaa">A carregar...</div></div>
+
+<div id="screen-welcome">
+    <div style="pointer-events:none; margin-bottom:40px; text-align:center;">
+        <svg class="custom-logo splash-anim" viewBox="0 0 100 100" fill="none">
+            <defs><linearGradient id="fg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#ff4d4d;stop-opacity:1" /><stop offset="100%" style="stop-color:#f9cb28;stop-opacity:1" /></linearGradient></defs>
+            <g id="glass-part"><path d="M30 30 Q 30 60 50 60 Q 70 60 70 30" stroke="url(#fg)" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M50 60 V 85 M35 85 H 65" stroke="url(#fg)" stroke-width="4" stroke-linecap="round"/><path d="M35 45 Q 50 55 65 45" stroke="url(#fg)" stroke-width="3" stroke-linecap="round" opacity="0.6"/></g>
+            <g id="fork-part"><path d="M75 25 V 50 M82 25 V 50 M89 25 V 50" stroke="url(#fg)" stroke-width="3" stroke-linecap="round"/><path d="M75 50 C 75 60 89 60 89 50 M82 58 V 85" stroke-width="4" stroke-linecap="round"/></g>
+        </svg>
+        <h1 style="font-size: 2.5rem; margin-bottom: 5px; background: linear-gradient(to right, #ff4d4d, #f9cb28); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">FoodFlow</h1>
+        <p style="color:#888;">Um brinde ao sabor.</p>
+    </div>
+    <div class="btn-container">
+        <button class="split-btn btn-cli" onclick="window.navTo('consumidor')">🍔 Quero Comer</button>
+        <button class="split-btn btn-rest" onclick="window.navTo('vendedor')">🏪 Quero Vender</button>
+    </div>
+</div>
+
+<div id="form-consumidor" class="form-screen"><button class="back-btn" onclick="window.navBack()">←</button><h2>Cliente</h2><br><label style="color:#888; font-size:0.8rem">Seu Nome</label><input type="text" id="c-nome" class="input-box" placeholder="Ex: João"><button class="action-btn" onclick="window.saveUser('consumidor')">Entrar</button></div>
+<div id="form-vendedor" class="form-screen"><button class="back-btn" onclick="window.navBack()">←</button><h2>Negócio</h2><br><label style="color:#888; font-size:0.8rem">Nome</label><input type="text" id="r-nome" class="input-box"><label style="color:#888; font-size:0.8rem">WhatsApp</label><input type="tel" id="r-zap" class="input-box"><p style="color:#666; margin:15px 0 5px 0; font-size:0.8rem">Links (Opcional)</p><input type="text" id="r-ifood" class="input-box" placeholder="iFood"><input type="text" id="r-uber" class="input-box" placeholder="Uber Eats"><input type="text" id="r-rappi" class="input-box" placeholder="Rappi"><input type="text" id="r-99" class="input-box" placeholder="99Food"><button class="action-btn" onclick="window.saveUser('vendedor')">Abrir Loja</button></div>
+
+🟡 PARTE 2: App, Scripts e Som
+Cole isto logo abaixo da Parte 1:
+<div id="screen-app">
+    <div class="top-bar"><div class="user-pill" id="user-display">Visitante</div><button class="logout-btn" onclick="window.doLogout()">Sair</button></div>
+    
+    <div id="feed-container"></div>
+    <div id="view-saved"><h2>Salvos</h2><div class="card" id="saved-list-container">Vazio.</div></div>
+    <div id="view-painel"><h2>Painel</h2><div class="card"><h3>0</h3><small>Vendas hoje</small></div></div>
+
+    <div class="nav-bar">
+        <button class="nav-btn active" onclick="window.switchView('feed', this)"><svg class="nav-icon" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg></button>
+        <button class="nav-btn" onclick="window.switchView('saved', this)"><svg class="nav-icon" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg></button>
+        <button class="nav-btn" id="btn-painel" style="display:none" onclick="window.switchView('painel', this)"><svg class="nav-icon" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg></button>
+    </div>
+</div>
+
+<div id="modal"><h3 style="text-align:center; color:#fff; margin-bottom:20px">Pedir por:</h3><div id="modal-list"></div><button onclick="window.closeModal()" style="width:100%; padding:15px; background:none; border:1px solid #555; color:#aaa; margin-top:10px; border-radius:10px">Cancelar</button></div>
+
+<script>
+// SOM DE TIN-TIN (Base64)
+const CLINK_SOUND = 'data:audio/mp3;base64,//NExAAAAANIAAAAAExBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//NExAAAAANIAAAAAExBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//NExAAAAANIAAAAAExBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//NExAAAAANIAAAAAExBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//NExAAAAANIAAAAAExBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//NExAAAAANIAAAAAExBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//NExAAAAANIAAAAAExBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//NExAAAAANIAAAAAExBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//NExAAAAANIAAAAAExBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//NExAAAAANIAAAAAExBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//NExAAAAANIAAAAAExBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//NExAAAAANIAAAAAExBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq';
+const audioClink = new Audio(CLINK_SOUND);
+
+// LINK DA SUA PLANILHA
+const SHEET_URL='https://docs.google.com/spreadsheets/d/1_Oa6IYnrHw8-_WMs41NvngYzjVWJ_amY-FUymuL2b1I/export?format=csv';
+
+const ICONS={
+    whatsapp:'<svg viewBox="0 0 24 24" fill="#25D366"><path d="M17.4 14.3c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.2-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6.1-.1.3-.3.4-.5.2-.2.2-.3.3-.5.1-.2.1-.4 0-.5-.1-.2-.7-1.6-.9-2.2-.2-.6-.5-.5-.7-.5-.2 0-.4 0-.6 0-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.3m-5.4 7.4h0A9.9 9.9 0 0 1 7 20.3l-.4-.2-3.7 1 1-3.6-.2-.4a9.9 9.9 0 0 1 1.5-5.3 9.9 9.9 0 0 1 12.8 12.8 9.9 9.9 0 0 1-5.9 2.1"/></svg>',
+    ifood:'<svg viewBox="0 0 24 24" fill="#EA1D2C"><path d="M12.6 21.6c-.6.2-1.2.3-1.8.3-2.6 0-5.1-1-7-2.9-1.9-1.9-2.9-4.3-2.9-6.9 0-2 .6-4 1.8-5.6.8-1.1 1.9-2 3.1-2.7.3-.2.6-.3 1-.3.9 0 1.7.5 2.1 1.3l.1.3c.2.5.1 1.1-.3 1.5l-1.1 1c-.3.3-.8.3-1.2.1-.3-.2-.7-.3-1.1-.3-.9 0-1.8.4-2.4 1-1.3 1.3-1.3 3.4 0 4.7.6.6 1.5 1 2.4 1 1.1 0 2-.4 2.7-1.1.4-.4.8-1 1-1.6.2-.5.7-.8 1.2-.8h1.6c.5 0 1 .4 1 .9 0 2.1-.6 4-1.8 5.6-.4.5-.9.9-1.4 1.3zM18.9 7c-.6-.8-1.3-1.5-2.2-2.1-.4-.3-.5-.8-.3-1.2l.6-1.1c.2-.4.7-.6 1.2-.4 1.4.8 2.6 1.9 3.5 3.3.3.4.2 1-.2 1.3l-1.2.8c-.5.2-1 .1-1.4-.6z"/></svg>',
+    uber:'<svg viewBox="0 0 24 24" fill="#06C167"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>',
+    rappi:'<svg viewBox="0 0 24 24" fill="#FF441F"><path d="M16.5 7.5c-2 0-3.5 1.5-3.5 1.5s-1.5-1.5-3.5-1.5c-2.5 0-4.5 2-4.5 4.5 0 3 4.5 7.5 8 9.5 3.5-2 8-6.5 8-9.5 0-2.5-2-4.5-4.5-4.5z"/><path d="M5 10h14v2H5z" fill="#fff"/></svg>',
+    food99:'<svg viewBox="0 0 24 24" fill="#F6A602"><circle cx="12" cy="12" r="10"/><path d="M12 6a3 3 0 0 0-3 3v2a3 3 0 0 0 6 0V9a3 3 0 0 0-3-3zm0 7a1 1 0 0 1-1-1V9a1 1 0 0 1 2 0v3a1 1 0 0 1-1 1z" fill="#fff"/></svg>'
+};
+// VIDEOS CDN SEGUROS
+const FALLBACK = [
+    { id:1, restaurante:'Burger House', prato:'Smash Burger', video:'https://joy1.videvo.net/videvo_files/video/free/2019-05/large_watermarked/190516_06_Burger_06_preview.mp4', ifood:'x' },
+    { id:2, restaurante:'Pizza King', prato:'Pepperoni', video:'https://joy1.videvo.net/videvo_files/video/free/2019-11/large_watermarked/190301_1_25_11_preview.mp4', whats:'x' }
+];
+
+window.user = null; window.db = []; window.likes = JSON.parse(localStorage.getItem('foodflow_likes')) || [];
+
+window.onload = function() { try { const s = localStorage.getItem('foodflow_v6_user'); if(s) { window.user = JSON.parse(s); window.startApp(); } } catch(e) { localStorage.clear(); } };
+
+window.navTo = function(s) { document.getElementById('screen-welcome').style.display = 'none'; document.getElementById(s === 'consumidor' ? 'form-consumidor' : 'form-vendedor').style.display = 'flex'; };
+window.navBack = function() { document.querySelectorAll('.form-screen').forEach(el => el.style.display = 'none'); document.getElementById('screen-welcome').style.display = 'flex'; };
+
+window.saveUser = function(type) {
+    const name = document.getElementById(type === 'consumidor' ? 'c-nome' : 'r-nome').value;
+    if(!name) return alert('Digite um nome!');
+    window.user = { type: type, name: name, links: type === 'vendedor' ? { whatsapp: document.getElementById('r-zap').value, ifood: document.getElementById('r-ifood').value, uber: document.getElementById('r-uber').value, rappi: document.getElementById('r-rappi').value, food99: document.getElementById('r-99').value } : {} };
+    localStorage.setItem('foodflow_v6_user', JSON.stringify(window.user)); window.startApp();
+};
+
+window.startApp = function() {
+    document.getElementById('screen-welcome').style.display = 'none'; document.querySelectorAll('.form-screen').forEach(el => el.style.display = 'none'); document.getElementById('screen-app').style.display = 'block'; document.getElementById('user-display').innerText = window.user.name; if(window.user.type === 'vendedor') document.getElementById('btn-painel').style.display = 'block'; window.loadData();
+};
+
+window.loadData = async function() {
+    document.getElementById('loading').style.display = 'flex';
+    try {
+        const res = await fetch(SHEET_URL + '&t=' + Date.now()); const txt = await res.text(); const rows = txt.split('\n').slice(1);
+        window.db = rows.map(r => { const c = r.split(','); if(c.length < 3) return null; return { id:c[0], restaurante:c[1], prato:c[2], video:c[3], ifood:c[4], whats:c[5] }; }).filter(i => i);
+        if(window.db.length === 0) window.db = FALLBACK;
+    } catch(e) { window.db = FALLBACK; }
+    window.renderFeed(); document.getElementById('loading').style.display = 'none';
+};
+
+window.renderFeed = function() {
+    const c = document.getElementById('feed-container'); c.innerHTML = '';
+    window.db.forEach(item => {
+        const nome = window.user.type === 'vendedor' ? window.user.name : item.restaurante;
+        const isLiked = window.likes.includes(item.id);
+        const div = document.createElement('div'); div.className = 'video-item';
+        
+        const likeSVG = `<svg class="like-btn-svg" viewBox="0 0 100 100"><defs><linearGradient id="foodGradSmall" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#ff4d4d;stop-opacity:1"/><stop offset="100%" style="stop-color:#f9cb28;stop-opacity:1"/></linearGradient></defs><g id="glass-part"><path d="M30 30 Q 30 60 50 60 Q 70 60 70 30" stroke-width="6"/><path d="M50 60 V 85 M35 85 H 65" stroke-width="6"/><path d="M35 45 Q 50 55 65 45" stroke-width="4" opacity="0.6"/></g><g id="fork-part"><path d="M75 25 V 50 M82 25 V 50 M89 25 V 50" stroke-width="4"/><path d="M75 50 C 75 60 89 60 89 50 M82 58 V 85" stroke-width="6"/></g></svg>`;
+        const shareSVG = `<svg viewBox="0 0 24 24" style="width:35px;height:35px;fill:#fff"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>`;
+
+        div.innerHTML = `
+            <video loop muted playsinline><source src="${item.video}" type="video/mp4"></video>
+            <div class="mute-btn" onclick="window.toggleMute(this)">🔇</div>
+            <div class="sidebar"><div class="sidebar-btn ${isLiked ? 'is-liked' : ''}" onclick="window.toggleLike('${item.id}', this)">${likeSVG}<span class="sidebar-label">Gostar</span></div><div class="sidebar-btn" onclick="navigator.share({title:'FoodFlow',url:window.location.href})">${shareSVG}<span class="sidebar-label">Enviar</span></div></div><div class="overlay"><div class="info-box"><h2 class="rest-name">${nome}</h2><p>${item.prato}</p></div><button class="btn-pedir" onclick="window.openModal('${item.prato}', '${item.id}')">Pedir Agora 🛵</button></div>`;
+        c.appendChild(div);
+    });
+    
+    setTimeout(() => { const v = document.querySelector('video'); if(v) v.play().catch(e=>{}); }, 500);
+};
+
+window.toggleMute = function(btn) {
+    const video = btn.parentNode.querySelector('video');
+    video.muted = !video.muted;
+    btn.innerHTML = video.muted ? '🔇' : '🔊';
+};
+
+window.toggleLike = function(id, btn) {
+    audioClink.volume = 1.0;
+    audioClink.play().catch(e => { console.log("Som bloqueado"); });
+    const svg = btn.querySelector('svg'); svg.classList.remove('doing-cheers'); void svg.offsetWidth; svg.classList.add('doing-cheers');
+    const index = window.likes.indexOf(id);
+    if(index === -1) { window.likes.push(id); btn.classList.add('is-liked'); } else { window.likes.splice(index, 1); btn.classList.remove('is-liked'); }
+    localStorage.setItem('foodflow_likes', JSON.stringify(window.likes));
+};
+
+window.doLogout = function() { if(confirm("Sair?")) { localStorage.removeItem('foodflow_v6_user'); location.reload(); } };
+window.switchView = function(view, btn) { document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active')); if(btn) btn.classList.add('active'); document.getElementById('feed-container').style.display = 'none'; document.getElementById('view-saved').style.display = 'none'; document.getElementById('view-painel').style.display = 'none'; if(view === 'feed') document.getElementById('feed-container').style.display = 'block'; if(view === 'saved') { document.getElementById('view-saved').style.display = 'block'; const list = document.getElementById('saved-list-container'); list.innerHTML = ''; const savedItems = window.db.filter(i => window.likes.includes(i.id)); if(savedItems.length === 0) list.innerHTML = 'Nada salvo.'; savedItems.forEach(i => list.innerHTML += `<div style="margin-bottom:10px;border-bottom:1px solid #333;padding-bottom:10px"><b>${i.prato}</b><br><small>${i.restaurante}</small></div>`); } if(view === 'painel') document.getElementById('view-painel').style.display = 'block'; };
+window.openModal = function(prato, id) { const m = document.getElementById('modal'); const l = document.getElementById('modal-list'); l.innerHTML = ''; let links = {}; if(window.user.type === 'vendedor') { links = window.user.links; } else { const item = window.db.find(i => i.id == id) || {}; links = { whatsapp: item.whats, ifood: item.ifood }; } if(!links.whatsapp && !links.ifood) links = { whatsapp: '5511999999999' }; if(links.whatsapp) window.addBtn(l, 'WhatsApp', ICONS.whatsapp, `https://wa.me/${links.whatsapp}?text=Quero ${prato}`); if(links.ifood) window.addBtn(l, 'iFood', ICONS.ifood, links.ifood); if(links.uber) window.addBtn(l, 'Uber Eats', ICONS.uber, links.uber); if(links.rappi) window.addBtn(l, 'Rappi', ICONS.rappi, links.rappi); if(links.food99) window.addBtn(l, '99Food', ICONS.food99, links.food99); m.classList.add('open'); };
+window.addBtn = function(target, name, icon, url) { const d = document.createElement('div'); d.className = 'modal-opt'; d.onclick = () => { window.open(url, '_blank'); window.closeModal(); }; d.innerHTML = `<div class="app-svg" style="width:24px">${icon}</div><b>${name}</b><div style="margin-left:auto;color:#666">></div>`; target.appendChild(d); };
+window.closeModal = function() { document.getElementById('modal').classList.remove('open'); };
+</script>
+</body>
+</html>
+
